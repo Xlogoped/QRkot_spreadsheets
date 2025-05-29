@@ -22,3 +22,14 @@ PERMISSIONS_DEFAULT = {
     'role': 'writer',
     'emailAddress': settings.email
 }
+
+FORMAT = "%Y/%m/%d %H:%M:%S"
+
+TABLE_HEADER = [
+    ['Отчёт от', ''],
+    ['Топ проектов по скорости закрытия'],
+    ['Название проекта', 'Время сбора', 'Описание'],
+]
+
+UPDATE_RANGE = 'A1:E30'
+VALUE_INPUT_OPTION = 'USER_ENTERED'

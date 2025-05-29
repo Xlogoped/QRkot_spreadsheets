@@ -4,10 +4,12 @@ from aiogoogle import Aiogoogle
 
 from app.services.utils import (
     SPREADSHEET_DEFAULT,
-    PERMISSIONS_DEFAULT
+    PERMISSIONS_DEFAULT,
+    FORMAT,
+    TABLE_HEADER,
+    UPDATE_RANGE,
+    VALUE_INPUT_OPTION,
 )
-
-FORMAT = "%Y/%m/%d %H:%M:%S"
 
 
 async def spreadsheets_create(wrapper_services: Aiogoogle) -> str:
@@ -26,67 +28,69 @@ async def spreadsheets_create(wrapper_services: Aiogoogle) -> str:
     response = await wrapper_services.as_service_account(
         service.spreadsheets.create(json=spreadsheet_body)
     )
-    spreadsheetid = response['spreadsheetId']
-    return spreadsheetid
+    spreadsheet_id = response['spreadsheetId']
+    return spreadsheet_id
 
 
 async def set_user_permissions(
-        spreadsheetid: str,
+        spreadsheet_id: str,
         wrapper_services: Aiogoogle
 ) -> None:
     """
     Устанавливает права доступа к таблице по её ID.
 
-    spreadsheetid: ID таблицы, к которой нужно выдать доступ.
+    spreadsheet_id: ID таблицы, к которой нужно выдать доступ.
     wrapper_services: Объект Aiogoogle для работы с API Google.
     """
     permissions_body = PERMISSIONS_DEFAULT.deepcopy()
     service = await wrapper_services.discover('drive', 'v3')
     await wrapper_services.as_service_account(
         service.permissions.create(
-            fileId=spreadsheetid,
+            fileId=spreadsheet_id,
             json=permissions_body,
             fields="id"
-        ))
+        )
+    )
 
 
 async def spreadsheets_update_value(
-        spreadsheetid: str,
-        сharity_projects: list,
+        spreadsheet_id: str,
+        charity_projects: list,
         wrapper_services: Aiogoogle
 ) -> None:
     """
     Обновляет значения в Google Spreadsheet, добавляя информацию о проектах.
 
-    spreadsheetid: ID таблицы, в которую будут внесены данные.
-    сharity_projects: Список объектов проектов, содержащих поля name,
-                             create_date, close_date и description.
+    spreadsheet_id: ID таблицы, в которую будут внесены данные.
+    charity_projects: Список объектов проектов, содержащих поля name,
+                      create_date, close_date и description.
     wrapper_services: Объект Aiogoogle для взаимодействия с API.
     """
     now_date_time = datetime.now().strftime(FORMAT)
     service = await wrapper_services.discover('sheets', 'v4')
-    table_values = [
-        ['Отчёт от', now_date_time],
-        ['Топ проектов по скорости закрытия'],
-        ['Название проекта', 'Время сбора', 'Описание']
-    ]
+
+    table_values = TABLE_HEADER.copy()
+    table_values[0][1] = now_date_time
+
     # Здесь в таблицу добавляются строчки
-    for prj in сharity_projects:
+    for project in charity_projects:
         new_row = [
-            prj.name,
-            str(prj.close_date - prj.create_date),
-            prj.description]
+            project.name,
+            str(project.close_date - project.create_date),
+            project.description
+        ]
         table_values.append(new_row)
 
     update_body = {
         'majorDimension': 'ROWS',
         'values': table_values
     }
+
     await wrapper_services.as_service_account(
         service.spreadsheets.values.update(
-            spreadsheetId=spreadsheetid,
-            range='A1:E30',
-            valueInputOption='USER_ENTERED',
+            spreadsheetId=spreadsheet_id,
+            range=UPDATE_RANGE,
+            valueInputOption=VALUE_INPUT_OPTION,
             json=update_body
         )
     )
